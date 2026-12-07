@@ -33,6 +33,17 @@ public class UsuariosController : ControllerBase
     private bool PuedeGestionar() => TienePermiso("gestionar_usuarios");
     private bool PuedeVer() => TienePermiso("ver_usuarios") || PuedeGestionar();
 
+    // Evita que el sistema quede sin ningún administrador activo (nadie podría gestionar usuarios ni roles).
+    private async Task<bool> EsUltimoAdministradorActivoAsync(int usuarioId)
+    {
+        var administradores = await _context.Usuarios
+            .Where(u => u.Estado == "activo"
+                     && u.UsuarioRoles.Any(ur => ur.Estado == "activo" && ur.Rol!.NombreRol == "Administrador"))
+            .Select(u => u.IdUsuario)
+            .ToListAsync();
+        return administradores.Count == 1 && administradores[0] == usuarioId;
+    }
+
     private static bool EsEmailValido(string email)
     {
         try { return new System.Net.Mail.MailAddress(email.Trim()).Address == email.Trim(); }
@@ -152,6 +163,9 @@ public class UsuariosController : ControllerBase
         if (rol == null)
             return BadRequest(new { message = $"El rol '{request.Rol}' no existe en el sistema." });
 
+        if (rol.NombreRol != "Administrador" && await EsUltimoAdministradorActivoAsync(id))
+            return BadRequest(new { message = "No se puede quitar el rol de Administrador al único administrador activo del sistema." });
+
         // Actualizar datos básicos
         usuario.Nombre = request.Nombre.Trim();
         usuario.Email  = request.Email.Trim().ToLower();
@@ -194,6 +208,17 @@ public class UsuariosController : ControllerBase
 
         var usuario = _context.Usuarios.FirstOrDefault(u => u.IdUsuario == id);
         if (usuario == null) return NotFound(new { message = "Usuario no encontrado." });
+
+        if (!request.Activo && await EsUltimoAdministradorActivoAsync(id))
+            return BadRequest(new { message = "No se puede desactivar al único administrador activo del sistema." });
+
+        // Reactivar un usuario también ocupa un lugar del plan: no puede superar el máximo contratado.
+        if (request.Activo && usuario.Estado != "activo")
+        {
+            var limite = await _suscripcionService.VerificarLimiteUsuariosAsync();
+            if (!limite.Permitido)
+                return StatusCode(402, new { message = limite.Mensaje, codigo = "LIMITE_USUARIOS" });
+        }
 
         usuario.Estado = request.Activo ? "activo" : "inactivo";
         _context.Usuarios.Update(usuario);

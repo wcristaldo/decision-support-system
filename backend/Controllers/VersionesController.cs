@@ -161,6 +161,14 @@ public class VersionesController : ControllerBase
         if (version == null)
             return NotFound();
 
+        // Igual que con los proyectos: una versión con decisiones registradas no se elimina (trazabilidad).
+        if (await _context.VersionIdsConDecision().AnyAsync(vid => vid == id))
+            return Conflict(new
+            {
+                message = "La versión tiene decisiones de despliegue registradas y no puede eliminarse, para conservar la trazabilidad.",
+                codigo = "VERSION_CON_DECISIONES"
+            });
+
         _context.Versiones.Remove(version);
         await _context.SaveChangesAsync();
 

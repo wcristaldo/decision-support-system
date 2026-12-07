@@ -45,6 +45,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateAudience = true,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
+            ClockSkew = TimeSpan.FromSeconds(30),
             ValidIssuer = builder.Configuration["Jwt:Issuer"],
             ValidAudience = builder.Configuration["Jwt:Audience"],
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
@@ -198,6 +199,19 @@ app.UseExceptionHandler(errorApp =>
         logger.LogError(ex, "Excepción no controlada en {Path}", context.Request.Path);
 
         context.Response.ContentType = "application/json";
+
+        // Cuerpo de la solicitud demasiado grande u otra solicitud mal formada: es un error del cliente, no del servidor.
+        if (ex is Microsoft.AspNetCore.Http.BadHttpRequestException solicitudInvalida)
+        {
+            context.Response.StatusCode = solicitudInvalida.StatusCode;
+            await context.Response.WriteAsJsonAsync(new
+            {
+                message = solicitudInvalida.StatusCode == StatusCodes.Status413PayloadTooLarge
+                    ? "El archivo supera el tamaño máximo permitido."
+                    : "La solicitud no es válida."
+            });
+            return;
+        }
 
         // EF Core envuelve el error real de Postgres en DbUpdateException.InnerException,
         // nunca lo lanza directamente.

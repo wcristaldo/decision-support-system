@@ -183,6 +183,14 @@ public class ProyectosController : ControllerBase
                 return BadRequest(new { message = "Ya existe un proyecto con ese nombre." });
         }
 
+        // Reactivar un proyecto también ocupa un lugar del plan: no puede superar el máximo contratado.
+        if (request.Estado == "activo" && proyecto.Estado != "activo")
+        {
+            var limite = await _suscripcionService.VerificarLimiteProyectosAsync();
+            if (!limite.Permitido)
+                return StatusCode(402, new { message = limite.Mensaje, codigo = "LIMITE_PROYECTOS" });
+        }
+
         var anterior = $"Nombre: {proyecto.Nombre}, Estado: {proyecto.Estado}";
 
         if (request.Nombre != null)       proyecto.Nombre       = request.Nombre.Trim();
@@ -208,6 +216,16 @@ public class ProyectosController : ControllerBase
         var proyecto = await _context.Proyectos.FirstOrDefaultAsync(p => p.Id == id);
         if (proyecto == null)
             return NotFound();
+
+        // Eliminar el proyecto borraría en cascada sus resultados y recomendaciones y dejaría sin respaldo las
+        // decisiones de despliegue ya registradas: si las hay, el proyecto solo puede inactivarse.
+        var versionesDelProyecto = _context.Versiones.Where(v => v.ProyectoId == id).Select(v => v.Id);
+        if (await _context.VersionIdsConDecision().AnyAsync(vid => versionesDelProyecto.Contains(vid)))
+            return Conflict(new
+            {
+                message = "El proyecto tiene decisiones de despliegue registradas y no puede eliminarse, para conservar la trazabilidad. Inactivalo en su lugar.",
+                codigo = "PROYECTO_CON_DECISIONES"
+            });
 
         _context.Proyectos.Remove(proyecto);
         await _context.SaveChangesAsync();

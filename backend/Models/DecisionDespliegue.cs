@@ -3,7 +3,7 @@ namespace DecisionSupportAPI.Models;
 public class DecisionDespliegue
 {
     public int Id { get; set; }
-    public int RecomendacionId { get; set; }
+    public int? RecomendacionId { get; set; }
     public int? UsuarioDecisorId { get; set; }
     public string? DecisionFinal { get; set; }
     public string? Comentario { get; set; }

@@ -25,7 +25,7 @@ Desarrollado como trabajo final de grado (Ingeniería en Sistemas, UNIDA, 2026) 
 | Seguridad | JWT, BCrypt (factor de costo 12), políticas de autorización por permiso |
 | Reportes y correo | QuestPDF, ClosedXML, MailKit |
 | Despliegue | Docker Compose (frontend con Nginx, API y base de datos), HTTPS con TLS 1.2/1.3 |
-| Pruebas | xUnit (173 pruebas), Coverlet, Postman, Apache JMeter, Robot Framework |
+| Pruebas | xUnit (189 pruebas), Coverlet, Postman, Apache JMeter, Robot Framework |
 
 ## Estructura
 
@@ -119,7 +119,7 @@ El sistema tiene cuatro roles; cada uno tiene asignado un subconjunto de doce pe
 ## Pruebas
 
 ```bash
-dotnet test DecisionSupportAPI.Tests                                 # 173 pruebas unitarias
+dotnet test DecisionSupportAPI.Tests                                 # 189 pruebas unitarias
 dotnet test DecisionSupportAPI.Tests --collect:"XPlat Code Coverage" # con cobertura
 ```
 

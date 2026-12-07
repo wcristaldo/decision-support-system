@@ -54,9 +54,14 @@ public class IngestaResultadosService : IIngestaResultadosService
         if (!limite.Permitido)
             return new IngestaResultado(402, new { message = limite.Mensaje, codigo = "LIMITE_EVALUACIONES" });
 
-        if (request.TamanoBytes.HasValue)
+        // El tamaño que informa el cliente no es de confianza: si llega el contenido, también se mide en el servidor.
+        long? tamano = request.TamanoBytes;
+        if (!string.IsNullOrEmpty(request.ContenidoReporte))
+            tamano = Math.Max(tamano ?? 0, System.Text.Encoding.UTF8.GetByteCount(request.ContenidoReporte));
+
+        if (tamano.HasValue)
         {
-            var limiteArchivo = await _suscripcionService.VerificarTamanoArchivoAsync(request.TamanoBytes.Value);
+            var limiteArchivo = await _suscripcionService.VerificarTamanoArchivoAsync(tamano.Value);
             if (!limiteArchivo.Permitido)
                 return new IngestaResultado(402, new { message = limiteArchivo.Mensaje, codigo = "LIMITE_TAMANO_ARCHIVO" });
         }
@@ -65,7 +70,7 @@ public class IngestaResultadosService : IIngestaResultadosService
         // exitosas + fallidas + omitidas (antes solo se chequeaba que no lo superara,
         // permitiendo enviar métricas incoherentes, ej. total=100 con solo 15
         // pruebas contabilizadas entre las tres categorías).
-        if (request.PruebasExitosas + request.PruebasFallidas + request.PruebasOmitidas != request.TotalPruebas)
+        if ((long)request.PruebasExitosas + request.PruebasFallidas + request.PruebasOmitidas != request.TotalPruebas)
             return new IngestaResultado(400, new { message = "El total de pruebas debe ser igual a la suma de exitosas, fallidas y omitidas." });
 
         // La cobertura es un valor derivado de los propios conteos — (exitosas+fallidas)/total —

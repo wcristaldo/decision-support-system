@@ -102,6 +102,9 @@ public class ReglaEvaluacionController : ControllerBase
         if (request.Umbral < 0 || request.Umbral > 999999.99m)
             return BadRequest(new { message = "El umbral debe estar entre 0 y 999999.99." });
 
+        if (EsPorcentaje(request.Criterio) && request.Umbral > 100)
+            return BadRequest(new { message = "El umbral de este criterio es un porcentaje: debe estar entre 0 y 100." });
+
         if (!_acceso.TieneAccesoAProyecto(User, proyectoId)) return Forbid();
 
         var proyecto = await _context.Proyectos.FirstOrDefaultAsync(p => p.Id == proyectoId);
@@ -197,6 +200,10 @@ public class ReglaEvaluacionController : ControllerBase
         });
     }
 
+    // Criterios expresados en porcentaje (el tiempo de ejecución, en segundos, no tiene tope de 100).
+    private static bool EsPorcentaje(string? criterio) =>
+        criterio?.ToLowerInvariant() is "tasa_exito" or "tasa_fallo" or "cobertura";
+
     // PUT /api/reglaEvaluacion/{id}  — actualiza el umbral (solo Administrador)
     [HttpPut("{id}")]
     [Authorize(Policy = "gestionar_reglas")]
@@ -207,6 +214,9 @@ public class ReglaEvaluacionController : ControllerBase
 
         var regla = await _context.ReglasEvaluacion.FirstOrDefaultAsync(r => r.Id == id);
         if (regla == null) return NotFound(new { message = "Regla no encontrada." });
+
+        if (EsPorcentaje(regla.Criterio) && request.Umbral > 100)
+            return BadRequest(new { message = "El umbral de este criterio es un porcentaje: debe estar entre 0 y 100." });
 
         if (regla.ProyectoId != null && !_acceso.TieneAccesoAProyecto(User, regla.ProyectoId.Value)) return Forbid();
 

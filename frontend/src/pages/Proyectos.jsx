@@ -300,7 +300,7 @@ function DeleteModal({ proyecto, onClose, onDeleted, showNotification }) {
         <div className="modal-body">
           <p style={{ fontSize: '0.9rem', color: 'var(--text-mid)', margin: 0 }}>
             ¿Eliminás el proyecto <strong style={{ color: 'var(--text-dark)' }}>"{proyecto.nombre}"</strong>?
-            Esta acción no se puede deshacer.
+            Se eliminarán también sus versiones y resultados. Esta acción no se puede deshacer.
           </p>
         </div>
         <div className="modal-footer">

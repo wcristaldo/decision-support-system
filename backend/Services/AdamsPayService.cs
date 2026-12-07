@@ -120,6 +120,10 @@ public class AdamsPayService : IAdamsPayService
             return false;
 
         var secret   = _config["AdamsPay:ApiSecret"] ?? "";
+
+        // Sin secreto configurado el HMAC sería calculable por cualquiera: el webhook no se acepta.
+        if (string.IsNullOrEmpty(secret))
+            return false;
         var input    = "adams" + rawBody + secret;
         var hashBytes = MD5.HashData(Encoding.UTF8.GetBytes(input));
         var computed  = Convert.ToHexString(hashBytes).ToLowerInvariant();
