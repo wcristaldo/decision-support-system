@@ -34,12 +34,25 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/)
 - Acta de decisión en PDF: «Página X de Y» real (antes fijo «1 de 1»)
 
 ### Fixed
+- La instalación con Docker fallaba en Windows: el contenedor `dss-frontend` se reiniciaba en bucle (código 127) porque `certificado-autofirmado.sh` llegaba con finales de línea CRLF y el intérprete `/bin/sh` seguido de un retorno de carro no existe en Linux. El `Dockerfile` ahora los normaliza a LF al construir la imagen y `.gitattributes` fija LF para los `.sh`
+- Un usuario desactivado con la sesión abierta seguía autenticado en las rutas que solo exigen estar autenticado (por ejemplo `/api/auth/me`); ahora cualquier solicitud suya responde 401 de inmediato y el cliente cierra la sesión
+- «Regenerar recomendaciones» (`POST /api/recomendaciones/generar/{versionId}`) borraba la recomendación de los resultados que ya tenían una decisión y dejaba la decisión sin su respaldo (con lo que fallaban el indicador de adherencia del Dashboard y el acta); ahora esos resultados no se regeneran. El modelo tolera además decisiones sin recomendación (columna anulable en la base)
+- Un proyecto o una versión con decisiones de despliegue registradas ya no puede eliminarse (409, con la indicación de inactivarlo); la confirmación de la pantalla Proyectos avisa de que se eliminan también las versiones y los resultados
+- El sistema ya no puede quedarse sin administrador: no se puede desactivar ni quitar el rol de Administrador al único administrador activo
+- Reactivar un usuario o un proyecto inactivo respeta el máximo de usuarios y de proyectos del plan contratado (antes se podía superar)
+- La carga por la API respeta el tamaño de archivo que promete cada plan (hasta 100 MB en el plan Empresarial; antes el tope real era de 10 MB) y un cuerpo demasiado grande responde 413 en lugar de 500
+- En la carga manual el tamaño del archivo se mide también en el servidor cuando llega el contenido (el valor informado por el cliente ya no permite saltarse el límite del plan)
+- Un tiempo de ejecución fuera del rango de la columna (más de 99.999.999,99 s) se rechaza con 400/422 en lugar de provocar un 500; la suma de pruebas ya no puede desbordar los enteros
+- Los umbrales de porcentaje (tasa de éxito, tasa de fallo y cobertura) no pueden superar 100
+- La credencial JWT vence a los 60 minutos exactos (se reduce la tolerancia de reloj de 5 minutos a 30 segundos)
+- La ruta `/login` redirige al inicio cuando ya hay una sesión iniciada (antes mostraba la barra lateral junto al formulario)
 - Análisis y Métricas: el nombre y el tipo del proyecto no se veían en el historial de evaluaciones (`max-width: 0` aplicado a un `div`)
 - La exportación del historial (PDF, Excel y CSV) ignoraba los filtros de la pantalla Análisis y Métricas; ahora se exporta solo lo que el usuario está viendo (recomendación, proyecto, responsable y rango de fecha de carga)
 - Las fechas con hora se mostraban adelantadas 3 horas: la API las serializaba sin la «Z» de UTC y el navegador las tomaba como hora local (`UtcDateTimeJsonConverter`)
 - Botones Aprobado/Rechazado del formulario de decisión desordenados y asteriscos de campo obligatorio separados del texto en los formularios
 
 ### Security
+- El código de recuperación de contraseña se genera con un generador criptográficamente seguro, y el webhook de AdamsPay no se acepta si no hay secreto configurado (sin secreto el HMAC sería calculable por cualquiera)
 - HTTPS en el despliegue con Docker: el Nginx del contenedor frontend termina TLS (puerto 443) con el certificado de `./certs` (`tls.crt`/`tls.key`) o, si no se provee, con uno autofirmado generado al iniciar; el puerto HTTP solo redirige a HTTPS
 - La API solo se publica en `127.0.0.1` y la base de datos no publica puertos fuera de la red interna de Docker
 - La IP real del cliente se toma de `X-Forwarded-For` cuando la API está detrás de Nginx (`Proxy:ConfiarEncabezadosReenviados`), para que el límite de intentos de inicio de sesión y la IP de la auditoría correspondan al usuario y no al proxy
