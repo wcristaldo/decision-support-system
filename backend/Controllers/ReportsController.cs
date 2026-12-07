@@ -35,7 +35,11 @@ public class IngestaReporteRequest
 [Authorize(Policy = "cargar_resultados")]
 public class ReportsController : ControllerBase
 {
-    private const long TamanoMaximoBytes = 10 * 1024 * 1024;
+    // Tope técnico de la solicitud: el plan Empresarial admite archivos de hasta 100 MB (Tabla 17) y el límite
+    // real de cada plan lo verifica IngestarAsync (VerificarTamanoArchivoAsync). El margen cubre el multipart.
+    private const long TamanoMaximoBytes = 110L * 1024 * 1024;
+    // El detalle por prueba solo se extrae de reportes de hasta este largo (igual que la carga manual).
+    private const int LargoMaximoDetalle = 12_000_000;
     private readonly IIngestaResultadosService _ingesta;
     private readonly ApplicationDbContext _context;
     private readonly ISuscripcionService _suscripcion;
@@ -103,7 +107,7 @@ public class ReportsController : ControllerBase
             Cobertura       = metricas.Cobertura,
             TiempoEjecucion = metricas.TiempoEjecucion,
             TamanoBytes     = archivo.Length,
-            ContenidoReporte = contenido,
+            ContenidoReporte = contenido.Length <= LargoMaximoDetalle ? contenido : null,
         }, usuarioCargaId);
 
         if (resultado.StatusCode != StatusCodes.Status201Created || resultado.Body is not ResultadoPruebaDto creado)

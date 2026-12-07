@@ -43,10 +43,11 @@ public class DbClaimsTransformation : IClaimsTransformation
         var usuario = await _context.Usuarios.AsNoTracking()
             .FirstOrDefaultAsync(u => u.IdUsuario == usuarioId);
 
-        // Usuario desactivado o eliminado: se queda sin rol ni permisos, así que
-        // cualquier [Authorize(Roles=...)] o política basada en "permission" falla.
+        // Usuario desactivado o eliminado: la solicitud deja de estar autenticada
+        // (401 en cualquier ruta protegida, incluidas las que solo exigen [Authorize]),
+        // de modo que la baja tiene efecto inmediato aunque el JWT siga vigente.
         if (usuario == null || usuario.Estado != "activo")
-            return principal;
+            return new ClaimsPrincipal(new ClaimsIdentity());
 
         var rolesActivos = await _context.UsuarioRoles
             .Where(ur => ur.IdUsuario == usuarioId && ur.Estado == "activo")

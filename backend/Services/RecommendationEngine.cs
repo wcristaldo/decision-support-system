@@ -73,6 +73,13 @@ public class RecommendationEngine : IRecommendationEngine
         var resultado = await _context.ResultadosPrueba.FirstOrDefaultAsync(r => r.Id == resultadoId);
         if (resultado == null) return;
 
+        // Un resultado cuya recomendación ya tiene una decisión de despliegue registrada queda congelado:
+        // regenerarlo borraría la recomendación y dejaría la decisión sin su respaldo (trazabilidad rota).
+        var yaDecidido = await _context.DecisionesDespliegue.AnyAsync(d =>
+            d.Recomendacion != null && d.Recomendacion.Evaluacion != null
+            && d.Recomendacion.Evaluacion.ResultadoId == resultadoId);
+        if (yaDecidido) return;
+
         var version = await _context.Versiones.FirstOrDefaultAsync(v => v.Id == resultado.VersionId);
         int? proyectoId = version?.ProyectoId;
 

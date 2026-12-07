@@ -54,13 +54,14 @@ public class CreateResultadoPruebaDto
     public decimal Cobertura { get; set; }
 
     /// <summary>Tiempo total de ejecución en segundos.</summary>
-    [Required, Range(0, double.MaxValue)]
+    [Required, Range(0, 99999999.99, ErrorMessage = "El tiempo de ejecución debe estar entre 0 y 99999999.99 segundos.")]
     public decimal TiempoEjecucion { get; set; }
 
     /// <summary>
     /// Tamaño del archivo JSON en bytes (opcional).
     /// Si se incluye, se valida contra el límite del plan activo.
     /// </summary>
+    [Range(0, long.MaxValue)]
     public long? TamanoBytes { get; set; }
 
     /// <summary>

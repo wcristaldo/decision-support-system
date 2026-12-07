@@ -60,7 +60,7 @@ public static class RobotFrameworkParser
                 throw new FormatoReporteInvalidoException("El campo \"suite.status\" debe ser \"PASS\" o \"FAIL\".");
 
             if (!suite.TryGetProperty("elapsed_time", out var elapsed) || elapsed.ValueKind != JsonValueKind.Number
-                || !elapsed.TryGetDecimal(out var tiempo) || tiempo < 0)
+                || !elapsed.TryGetDecimal(out var tiempo) || tiempo < 0 || tiempo > 99999999.99m)
                 throw new FormatoReporteInvalidoException("El campo \"suite.elapsed_time\" debe ser un número no negativo (segundos).");
 
             if (!raiz.TryGetProperty("statistics", out var statistics) || statistics.ValueKind != JsonValueKind.Object

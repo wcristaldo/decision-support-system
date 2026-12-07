@@ -98,7 +98,7 @@ public class DecisionesDespliegueController : ControllerBase
             .ToListAsync();
 
         var decisiones = await _context.DecisionesDespliegue
-            .Where(d => recomendacionIds.Contains(d.RecomendacionId))
+            .Where(d => d.RecomendacionId != null && recomendacionIds.Contains(d.RecomendacionId.Value))
             .OrderByDescending(d => d.FechaDecision)
             .ToListAsync();
 
@@ -125,7 +125,7 @@ public class DecisionesDespliegueController : ControllerBase
             .ToListAsync();
 
         var decisiones = await _context.DecisionesDespliegue
-            .Where(d => recomendacionIds.Contains(d.RecomendacionId))
+            .Where(d => d.RecomendacionId != null && recomendacionIds.Contains(d.RecomendacionId.Value))
             .OrderByDescending(d => d.FechaDecision)
             .ToListAsync();
 

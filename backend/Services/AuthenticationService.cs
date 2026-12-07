@@ -164,7 +164,8 @@ public class AuthenticationService : IAuthenticationService
             .ToListAsync();
         foreach (var p in pendientes) p.Usado = true;
 
-        var codigo = Random.Shared.Next(0, 1_000_000).ToString("D6");
+        // Generador criptográficamente seguro: el código de recuperación no debe ser predecible.
+        var codigo = System.Security.Cryptography.RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
         _context.CodigosResetPassword.Add(new Models.CodigoResetPassword
         {
             IdUsuario = usuarioId,
